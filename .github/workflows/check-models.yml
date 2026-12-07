@@ -1,0 +1,31 @@
+name: Daily AI Model Watchdog
+
+on:
+  schedule:
+    - cron: "0 8 * * *" # Runs daily at 08:00 UTC (1:30 PM IST)
+  workflow_dispatch:      # Allows manual testing anytime
+
+permissions:
+  contents: write         # Allows monthly heartbeat commit
+
+jobs:
+  check-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install requests
+
+      - name: Check AI Models & Update Gist
+        run: python update_models.py
+        env:
+          GH_GIST_TOKEN: ${{ secrets.GH_GIST_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
