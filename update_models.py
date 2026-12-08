@@ -5,7 +5,6 @@ import requests
 
 GIST_ID = "682c7d1df3fd8017d622d85bcf4a37c4"
 GIST_FILENAME = "models.json"
-GIST_RAW_URL = f"https://githubusercontent.com{GIST_ID}/raw/{GIST_FILENAME}"
 
 GH_TOKEN = os.environ["GH_GIST_TOKEN"]
 TELEGRAM_BOT_TOKEN = os.environ.get("TG_TOKEN")
@@ -78,7 +77,13 @@ def check_groq_upcoming_deprecations(current_model: str) -> str | None:
     return None
 
 def main():
-    config = requests.get(GIST_RAW_URL, timeout=10).json()
+    resp = requests.get(
+        f"https://api.github.com/gists/{GIST_ID}",
+        headers={"Authorization": f"Bearer {GH_TOKEN}"},
+        timeout=10,
+    )
+    resp.raise_for_status()
+    config = resp.json()
     changed = False
     logs = []
 
@@ -117,7 +122,7 @@ def main():
         config["updated_at"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
         patch_resp = requests.patch(
-            f"https://github.com{GIST_ID}",
+            f"https://api.github.com/gists/{GIST_ID}",
             headers={"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/vnd.github+json"},
             json={"files": {GIST_FILENAME: {"content": json.dumps(config, indent=2)}}},
             timeout=15,
