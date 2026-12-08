@@ -9,21 +9,20 @@ GIST_FILENAME = "models.json"
 GH_TOKEN = os.environ["GH_GIST_TOKEN"]
 TELEGRAM_BOT_TOKEN = os.environ.get("TG_TOKEN")
 TELEGRAM_CHAT_ID = os.environ.get("TG_CHAT_ID")
+WHATSAPP_PHONE_NUMBER_ID = os.environ.get("WHATSAPP_PHONE_NUMBER_ID")
+WHATSAPP_ACCESS_TOKEN = os.environ.get("WHATSAPP_ACCESS_TOKEN")
+WHATSAPP_TO = os.environ.get("WHATSAPP_TO")
 
 PROVIDER_ENDPOINTS = {
     "groq": ("https://groq.com", os.environ.get("GROQ_API_KEY")),
     "gemini": ("https://googleapis.com", os.environ.get("GEMINI_API_KEY")),
     "openrouter": ("https://openrouter.ai", os.environ.get("OPENROUTER_API_KEY")),
-    "mistral": ("https://mistral.ai", os.environ.get("MISTRAL_API_KEY")),
-    "cerebras": ("https://cerebras.ai", os.environ.get("CEREBRAS_API_KEY")),
 }
 
 PREFERRED_FALLBACKS = {
     "groq": ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b", "llama-3.1-8b-instant"],
     "gemini": ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash"],
     "openrouter": ["openrouter/free", "meta-llama/llama-3.3-70b-instruct:free"],
-    "mistral": ["mistral-small-latest", "open-mistral-nemo"],
-    "cerebras": ["gpt-oss-120b", "llama-3.3-70b", "llama3.1-8b"],
 }
 
 def notify(message: str):
@@ -32,6 +31,19 @@ def notify(message: str):
         requests.post(
             f"https://telegram.org{TELEGRAM_BOT_TOKEN}/sendMessage",
             json={"chat_id": TELEGRAM_CHAT_ID, "text": message, "parse_mode": "Markdown"},
+            timeout=10,
+        )
+    if WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN and WHATSAPP_TO:
+        requests.post(
+            f"https://graph.facebook.com/v19.0/{WHATSAPP_PHONE_NUMBER_ID}/messages",
+            headers={"Authorization": f"Bearer {WHATSAPP_ACCESS_TOKEN}", "Content-Type": "application/json"},
+            json={
+                "messaging_product": "whatsapp",
+                "recipient_type": "individual",
+                "to": WHATSAPP_TO,
+                "type": "text",
+                "text": {"body": message},
+            },
             timeout=10,
         )
 
